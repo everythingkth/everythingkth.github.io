@@ -1,0 +1,249 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>21C BOY World-Building Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #000000;
+            --text-green: #00FF41;
+            --text-gray: #C0C0C0;
+            --accent-blue: #000080;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            font-family: 'VT323', 'Courier New', monospace;
+            font-size: 1.5rem;
+            color: var(--text-green);
+            overflow: hidden; /* Prevent body scroll */
+            display: flex;
+            justify-content: center;
+        }
+
+        /* CRT Effects Container */
+        .terminal-container {
+            width: 100%;
+            max-width: 900px;
+            height: 100%;
+            padding: 2rem;
+            position: relative;
+            overflow-y: auto;
+            white-space: pre-wrap; /* Preserve spaces perfectly */
+            scrollbar-width: thin;
+            scrollbar-color: var(--text-green) var(--bg-color);
+        }
+
+        /* Scanline Overlay */
+        .terminal-container::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        /* Text Flicker Animation */
+        @keyframes textFlicker {
+            0% { opacity: 0.9; text-shadow: 0 0 4px var(--text-green); }
+            5% { opacity: 0.8; text-shadow: 0 0 2px var(--text-green); }
+            10% { opacity: 0.95; text-shadow: 0 0 6px var(--text-green); }
+            15% { opacity: 1; text-shadow: 0 0 8px var(--text-green); }
+            50% { opacity: 0.9; text-shadow: 0 0 4px var(--text-green); }
+            100% { opacity: 0.9; text-shadow: 0 0 5px var(--text-green); }
+        }
+
+        .flicker-text {
+            animation: textFlicker 0.15s infinite alternate;
+        }
+
+        /* Text colors */
+        .text-green { color: var(--text-green); text-shadow: 0 0 5px var(--text-green); }
+        .text-gray { color: var(--text-gray); text-shadow: 0 0 5px var(--text-gray); }
+        .text-accent { color: #4B4BFF; text-shadow: 0 0 8px #4B4BFF; } /* Brightened Navy Blue for readability */
+        
+        .header {
+            color: var(--accent-blue);
+            text-shadow: 0 0 2px var(--accent-blue);
+            background: var(--text-gray);
+            display: inline-block;
+            padding: 0 5px;
+            margin-bottom: 10px;
+        }
+
+        /* Layout */
+        #output-area {
+            margin-bottom: 10px;
+        }
+
+        .line {
+            margin-bottom: 8px;
+            line-height: 1.4;
+            word-break: break-all;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Input Area */
+        #input-area {
+            display: flex;
+            align-items: center;
+        }
+
+        #prompt {
+            margin-right: 10px;
+        }
+
+        #command-input {
+            background: transparent;
+            border: none;
+            color: var(--text-green);
+            font-family: inherit;
+            font-size: inherit;
+            flex-grow: 1;
+            outline: none;
+            text-shadow: 0 0 5px var(--text-green);
+        }
+
+        /* Custom Caret */
+        #command-input::caret {
+            background-color: var(--text-green);
+            color: var(--text-green);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="terminal-container flicker-text" id="terminal">
+        <div id="output-area"></div>
+        <div id="input-area" class="hidden">
+            <span id="prompt" class="text-accent">&gt;</span>
+            <input type="text" id="command-input" autocomplete="off" spellcheck="false" autofocus>
+        </div>
+    </div>
+
+    <script>
+        const outputArea = document.getElementById('output-area');
+        const inputArea = document.getElementById('input-area');
+        const commandInput = document.getElementById('command-input');
+        const terminal = document.getElementById('terminal');
+
+        // Boot sequence messages
+        const bootSequence = [
+            "> SYSTEM_21C_CORE V.0.21 INITIALIZING...",
+            "> MOUNTING MEMORIES FROM 2005-2008...",
+            "> ACCESS GRANTED.",
+            "> TYPE 'HELP' TO EXPLORE THE ARCHIVE."
+        ];
+
+        // Command dictionary (Keys are strictly matched in lowercase)
+        const commands = {
+            'start': 'maybe..August?',
+            'wake up': 'Wake up!',
+            '21cboy': 'Hi, Thank you for coming all the way here',
+            'ls': 'track_01_ㅅ_ㅏ_ㄹ_ㅏ_ㅇ.mp3\nproject_IT_S_21C.exe',
+            'help': 'AVAILABLE COMMANDS:\n  Start\n  Wake up\n  ls\n  help\n\n[HINT: Hidden core exists...]'
+        };
+
+        // Utility: Typewriter effect
+        const typeText = async (text, delay = 30, colorClass = 'text-green') => {
+            const lineElem = document.createElement('div');
+            lineElem.className = `line ${colorClass}`;
+            outputArea.appendChild(lineElem);
+
+            for (let i = 0; i < text.length; i++) {
+                lineElem.textContent += text[i];
+                terminal.scrollTop = terminal.scrollHeight;
+                await new Promise(r => setTimeout(r, delay));
+            }
+            await new Promise(r => setTimeout(r, 200)); // small pause after line completes
+        };
+
+        // Append static text (no typewriter)
+        const appendLine = (text, colorClass = 'text-gray') => {
+            const lineElem = document.createElement('div');
+            lineElem.className = `line ${colorClass}`;
+            lineElem.textContent = text;
+            outputArea.appendChild(lineElem);
+            terminal.scrollTop = terminal.scrollHeight;
+        };
+
+        // Boot loader function
+        const runBootSequence = async () => {
+            for (const line of bootSequence) {
+                await typeText(line, 40, 'text-green');
+            }
+            // Show input area
+            inputArea.classList.remove('hidden');
+            commandInput.focus();
+        };
+
+        // Command handler
+        const handleCommand = (cmd) => {
+            const cleanCmd = cmd.trim();
+            const lowerCmd = cleanCmd.toLowerCase();
+            
+            // Print user command
+            appendLine(`> ${cleanCmd}`, 'text-green');
+
+            if (lowerCmd === '') {
+                // Do nothing for empty enter
+            } else if (commands[lowerCmd]) {
+                // Process known command
+                appendLine(commands[lowerCmd], 'text-gray');
+            } else if (lowerCmd === 'clear') {
+                outputArea.innerHTML = '';
+            } else {
+                // Unknown command
+                appendLine(`Command not found: '${cleanCmd}'. Type 'help' for the command list.`, 'text-gray');
+            }
+
+            commandInput.value = '';
+            terminal.scrollTop = terminal.scrollHeight;
+        };
+
+        // Event listener for Enter key
+        commandInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleCommand(commandInput.value);
+            }
+        });
+
+        // Always refocus input when clicking anywhere on the terminal
+        document.addEventListener('click', () => {
+            if (!inputArea.classList.contains('hidden')) {
+                commandInput.focus();
+            }
+        });
+
+        // Start boot sequence on load
+        window.onload = runBootSequence;
+    </script>
+</body>
+</html>
+
+```
